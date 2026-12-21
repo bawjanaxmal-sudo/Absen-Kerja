@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Absen kerja harian</title>
+<meta name="claude:search" content="Aplikasi pribadi untuk mencatat absen kerja harian: hadir atau izin, jam lembur, gaji harian yang bisa diubah, dan uang lembur per jam. Ada kalender bulanan dan ringkasan total uang terkumpul. Tampilan minimalis dengan warna hijau sage yang tenang. Mirip buku absensi atau penghitung gaji harian.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Sora:wght@500;600;700&display=swap">
+<style>
+/* Layout: kolom kiri = editor hari terpilih, kolom kanan = kalender bulan + ringkasan. Satu kolom di layar sempit. */
+:root{
+  --bg:#F2F6F4; --surface:#FFFFFF; --surface2:#E9F0ED; --ink:#1E2B28; --muted:#62756F; --line:#D8E3DE;
+  --accent:#3E8E7A; --accent-ink:#FFFFFF; --accent-soft:#D9EDE6;
+  --izin:#B9822F; --izin-soft:#F5E8D2; --ot:#5679AE; --ot-soft:#DEE7F4;
+  --font-display:"Sora","Plus Jakarta Sans",system-ui,sans-serif;
+  --font-body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101715; --surface:#18221F; --surface2:#202E2A; --ink:#E4EEEA; --muted:#8FA39C; --line:#2A3B36;
+    --accent:#6CC2AA; --accent-ink:#0D1A16; --accent-soft:#1F3A33;
+    --izin:#E0AE62; --izin-soft:#3A2F1C; --ot:#8FB0E3; --ot-soft:#1F2D44; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101715; --surface:#18221F; --surface2:#202E2A; --ink:#E4EEEA; --muted:#8FA39C; --line:#2A3B36;
+  --accent:#6CC2AA; --accent-ink:#0D1A16; --accent-soft:#1F3A33;
+  --izin:#E0AE62; --izin-soft:#3A2F1C; --ot:#8FB0E3; --ot-soft:#1F2D44; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:15px; line-height:1.5;
+  padding-block:28px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-0.01em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-size:28px;font-weight:600;margin-top:4px}
+.quote{color:var(--muted);margin:6px 0 0;max-width:46ch}
+.savestate{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.savestate i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+.savestate.warn i{background:var(--izin)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+.dayhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.dayhead h2{font-size:19px;font-weight:600}
+.pill{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.izin{background:var(--izin-soft);color:var(--izin)}
+.pill.none{background:var(--surface2);color:var(--muted)}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:600;font-size:13px;padding:4px 0}
+.linkbtn.muted{color:var(--muted);font-weight:500}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.seg button{padding:13px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;display:flex;justify-content:center;align-items:center;gap:8px;transition:background .15s,border-color .15s}
+.seg button:hover{background:var(--surface2)}
+.seg button[aria-pressed="true"].hadir{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.seg button[aria-pressed="true"].izin{background:var(--izin);border-color:var(--izin);color:#fff}
+:root[data-theme="dark"] .seg button[aria-pressed="true"].izin{color:#201505}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"].izin{color:#201505}}
+
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label,.label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin:0}
+input[type=number],input[type=text],textarea{
+  width:100%;background:var(--surface2);border:1px solid transparent;border-radius:10px;padding:10px 12px;min-width:0
+}
+input:focus,textarea:focus{border-color:var(--accent);outline:none}
+textarea{resize:vertical;min-height:64px}
+.money-input{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:10px;padding-left:12px;border:1px solid transparent}
+.money-input:focus-within{border-color:var(--accent)}
+.money-input span{color:var(--muted);font-weight:600}
+.money-input input{background:none;border:0;padding:10px 12px 10px 0}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:20px;line-height:1;font-weight:600}
+.stepper button:hover{background:var(--surface2)}
+.stepper .val{flex:1;display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:10px;padding:0 12px;border:1px solid transparent;height:42px}
+.stepper .val:focus-within{border-color:var(--accent)}
+.stepper .val input{background:none;border:0;padding:0;text-align:center;font-family:var(--font-display);font-weight:600;font-size:17px;height:100%}
+.stepper .val span{color:var(--muted);font-size:13px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.quick button{border:1px solid var(--line);background:none;border-radius:99px;padding:3px 12px;font-size:12.5px;color:var(--muted)}
+.quick button:hover{border-color:var(--ot);color:var(--ot)}
+
+.breakdown{border-top:1px dashed var(--line);margin-top:6px;padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.row .k{color:var(--muted);font-size:13.5px;min-width:0}
+.row .v{font-weight:600}
+.row.ot .v{color:var(--ot)}
+.row.total{margin-top:6px;padding:14px 16px;background:var(--accent-soft);border-radius:12px;align-items:center}
+.row.total .k{color:var(--accent);font-weight:600}
+.row.total .v{font-family:var(--font-display);font-size:24px;color:var(--accent)}
+.row.total.izin{background:var(--izin-soft)}
+.row.total.izin .k,.row.total.izin .v{color:var(--izin)}
+.empty{background:var(--surface2);border-radius:12px;padding:14px 16px;color:var(--muted);margin:0 0 4px}
+
+.monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.monthnav h2{font-size:17px}
+.iconbtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:none;font-size:16px;line-height:1}
+.iconbtn:hover{background:var(--surface2)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:11px;text-align:center;color:var(--muted);font-weight:600;padding-bottom:4px}
+.cell{aspect-ratio:1/1;border-radius:10px;border:1px solid transparent;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;padding:0;position:relative}
+.cell:hover{background:var(--surface2)}
+.cell.today{border-color:var(--accent)}
+.cell.sel{background:var(--accent);color:var(--accent-ink)}
+.cell .dot{width:6px;height:6px;border-radius:50%;background:transparent}
+.cell.hadir .dot{background:var(--accent)}
+.cell.izin .dot{background:var(--izin)}
+.cell.sel .dot{background:var(--accent-ink)}
+.cell.ot::after{content:"";position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--ot)}
+.cell.sel.ot::after{background:var(--accent-ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--surface2);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-family:var(--font-display);font-size:20px;font-weight:600}
+.stat small{color:var(--muted);font-size:12px}
+details.settings{margin-top:2px}
+details.settings summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;list-style:none;padding:4px 0}
+details.settings summary::-webkit-details-marker{display:none}
+details.settings summary::before{content:"+ ";}
+details.settings[open] summary::before{content:"− ";}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+@media (max-width:420px){.setgrid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:17px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow" id="today-label"></div>
+      <h1>Absen kerja</h1>
+      <p class="quote" id="quote"></p>
+    </div>
+    <div class="savestate" id="savestate" role="status"><i></i><span>Memuat…</span></div>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="card" id="editor" aria-live="polite"></section>
+    </div>
+    <div class="stack">
+      <section class="card">
+        <div class="monthnav">
+          <button class="iconbtn" id="prev" aria-label="Bulan sebelumnya">‹</button>
+          <h2 id="monthtitle"></h2>
+          <button class="iconbtn" id="next" aria-label="Bulan berikutnya">›</button>
+        </div>
+        <div class="cal" id="cal"></div>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Hadir</span>
+          <span><i style="background:var(--izin)"></i>Izin</span>
+          <span><i style="background:var(--ot)"></i>Ada lembur</span>
+        </div>
+      </section>
+      <section class="card" id="summary"></section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var MONTHS=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  var DAYS=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+  var QUOTES=["Pelan-pelan juga maju. Selamat istirahat.","Awal minggu, awal yang baik.","Satu hari beres, satu langkah lebih dekat.","Tengah minggu, ritme sudah dapat.","Sedikit lagi akhir pekan.","Jumat. Tutup minggu dengan rapi.","Hari bebas. Catat kalau tetap masuk."];
+
+  var state={settings:{base:200000,rate:24000},days:{},sel:ymd(new Date()),month:null,mode:"local",ready:false};
+  var pending={}; var timers={}; var settingsTimer=null;
+  var db=null, profileRef=null, daysCol=null;
+  var LS_KEY="absen-kerja-v1";
+
+  function pad(n){return n<10?"0"+n:""+n}
+  function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+  function rp(n){return "Rp "+Math.round(n||0).toLocaleString("id-ID")}
+  function hrs(n){return (n||0).toLocaleString("id-ID",{maximumFractionDigits:1})}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function $(id){return document.getElementById(id)}
+
+  state.month=new Date(parse(state.sel).getFullYear(),parse(state.sel).getMonth(),1);
+  var todayStr=ymd(new Date());
+  $("today-label").textContent=DAYS[new Date().getDay()]+", "+new Date().getDate()+" "+MONTHS[new Date().getMonth()]+" "+new Date().getFullYear();
+  $("quote").textContent=QUOTES[new Date().getDay()];
+
+  function money(d){
+    if(!d||d.status!=="hadir") return {base:0,ot:0,total:0};
+    var base=d.salary!=null?d.salary:state.settings.base;
+    var rate=d.rate!=null?d.rate:state.settings.rate;
+    var ot=Math.round((d.ot||0)*rate);
+    return {base:base,ot:ot,total:base+ot,rate:rate};
+  }
+
+  /* ---------- storage ---------- */
+  function setSave(text,warn){
+    var el=$("savestate"); el.className="savestate"+(warn?" warn":"");
+    el.querySelector("span").textContent=text;
+  }
+  function lsLoad(){
+    try{var raw=localStorage.getItem(LS_KEY); if(raw){var o=JSON.parse(raw); if(o.settings)state.settings=o.settings; if(o.days)state.days=o.days;}}catch(e){}
+  }
+  function lsSave(){
+    try{localStorage.setItem(LS_KEY,JSON.stringify({settings:state.settings,days:state.days}))}catch(e){}
+  }
+  function persistDay(date){
+    pending[date]=true;
+    clearTimeout(timers[date]);
+    timers[date]=setTimeout(function(){flushDay(date)},500);
+  }
+  function flushDay(date){
+    var d=state.days[date];
+    var p;
+    if(state.mode==="cloud"){
+      p=d?daysCol.doc(date).set(d):daysCol.doc(date).delete();
+    } else { lsSave(); p=Promise.resolve(); }
+    p.then(function(){delete pending[date]; setSave(state.mode==="cloud"?"Tersimpan":"Tersimpan di perangkat ini saja",state.mode!=="cloud")})
+     .catch(function(){setSave("Gagal menyimpan. Coba lagi.",true)});
+  }
+  function persistSettings(){
+    clearTimeout(settingsTimer);
+    settingsTimer=setTimeout(function(){
+      if(state.mode==="cloud"){profileRef.set({base:state.settings.base,rate:state.settings.rate}).then(function(){setSave("Tersimpan")}).catch(function(){setSave("Gagal menyimpan. Coba lagi.",true)})}
+      else lsSave();
+    },500);
+  }
+
+  async function init(){
+    var uid=null;
+    try{
+      if(window.claude&&window.claude.use){
+        var user=await window.claude.use("user");
+        uid=user?await user.id():null;
+        db=await window.claude.use("db");
+      }
+    }catch(e){db=null}
+    if(db&&uid){
+      state.mode="cloud";
+      profileRef=db.doc("data/users/"+uid+"/profile");
+      daysCol=profileRef.collection("days");
+      var timeout=setTimeout(function(){if(!state.ready)setSave("Data belum terjangkau. Menunggu…",true)},10000);
+      profileRef.onSnapshot(function(s){
+        if(s.exists){var v=s.data(); if(typeof v.base==="number")state.settings.base=v.base; if(typeof v.rate==="number")state.settings.rate=v.rate;}
+        renderAll(true);
+      },function(){setSave("Tidak bisa membaca pengaturan.",true)});
+      daysCol.onSnapshot(function(q){
+        var next={};
+        q.docs.forEach(function(d){next[d.id]=pending[d.id]?state.days[d.id]:d.data()});
+        Object.keys(pending).forEach(function(k){if(!(k in next)&&state.days[k])next[k]=state.days[k]});
+        state.days=next; state.ready=true; clearTimeout(timeout);
+        setSave("Tersimpan"); renderAll(true);
+      },function(){setSave("Tidak bisa membaca data.",true)});
+    } else {
+      state.mode="local"; lsLoad(); state.ready=true;
+      setSave("Tersimpan di perangkat ini saja",true); renderAll();
+    }
+  }
+
+  /* ---------- actions ---------- */
+  function ensureDay(date,status){
+    var d=state.days[date];
+    if(!d){
+      var now=new Date();
+      d={date:date,status:status,ot:0,salary:state.settings.base,rate:state.settings.rate,note:"",time:pad(now.getHours())+":"+pad(now.getMinutes())};
+      state.days[date]=d;
+    } else d.status=status;
+    return d;
+  }
+  function setStatus(st){ensureDay(state.sel,st);persistDay(state.sel);renderAll()}
+  function clearDay(){delete state.days[state.sel];persistDay(state.sel);renderAll()}
+  function setOt(v){
+    var d=state.days[state.sel]; if(!d)return;
+    v=Math.max(0,Math.min(24,Math.round(v*2)/2)); d.ot=v; persistDay(state.sel);
+  }
+
+  /* ---------- render ---------- */
+  function renderEditor(){
+    var date=state.sel, d=state.days[date], dt=parse(date);
+    var title=DAYS[dt.getDay()]+", "+dt.getDate()+" "+MONTHS[dt.getMonth()]+" "+dt.getFullYear();
+    var pill=!d?'<span class="pill none">Belum diabsen</span>':d.status==="hadir"?'<span class="pill">Hadir'+(d.time?" · "+esc(d.time):"")+'</span>':'<span class="pill izin">Izin</span>';
+    var h='<div class="dayhead"><div><h2>'+title+'</h2><div style="margin-top:6px">'+pill+'</div></div>'+
+      (date!==todayStr?'<button class="linkbtn" data-a="today">Ke hari ini</button>':'')+'</div>';
+    h+='<div class="seg" role="group" aria-label="Status kehadiran">'+
+      '<button class="hadir" data-a="hadir" aria-pressed="'+(d&&d.status==="hadir")+'">Hadir</button>'+
+      '<button class="izin" data-a="izin" aria-pressed="'+(d&&d.status==="izin")+'">Izin</button></div>';
+    if(!d){
+      h+='<p class="empty">Pilih Hadir atau Izin untuk mencatat hari ini. Gaji harian otomatis '+rp(state.settings.base)+'.</p>';
+    } else if(d.status==="hadir"){
+      h+='<div class="field"><span class="label">Lembur</span><div class="stepper">'+
+        '<button data-a="ot-" aria-label="Kurangi 30 menit">−</button>'+
+        '<div class="val"><input type="number" id="ot" inputmode="decimal" min="0" max="24" step="0.5" value="'+(d.ot||0)+'" aria-label="Jam lembur"><span>jam</span></div>'+
+        '<button data-a="ot+" aria-label="Tambah 30 menit">+</button></div>'+
+        '<div class="quick"><button data-ot="0">Tanpa lembur</button><button data-ot="1">1 jam</button><button data-ot="2">2 jam</button><button data-ot="3">3 jam</button><button data-ot="4">4 jam</button></div></div>';
+      h+='<div class="field"><label for="salary">Gaji harian (belum termasuk lembur)</label><div class="money-input"><span>Rp</span><input type="number" id="salary" inputmode="numeric" min="0" step="1000" value="'+(d.salary!=null?d.salary:state.settings.base)+'"></div><p class="hint">Ubah di sini kalau ada salah hitung. Hanya mengubah hari ini.</p></div>';
+      h+='<div class="field"><label for="note">Catatan kerja</label><textarea id="note" placeholder="Opsional">'+esc(d.note)+'</textarea></div>';
+    } else {
+      h+='<div class="field"><label for="note">Keterangan izin</label><textarea id="note" placeholder="Contoh: sakit, urusan keluarga">'+esc(d.note)+'</textarea></div>';
+    }
+    if(d){
+      var m=money(d);
+      h+='<div class="breakdown" id="breakdown">'+breakdownHtml(d,m)+'</div>';
+      h+='<div style="margin-top:12px"><button class="linkbtn muted" data-a="clear">Kosongkan hari ini</button></div>';
+    }
+    $("editor").innerHTML=h;
+  }
+  function breakdownHtml(d,m){
+    if(d.status!=="hadir"){
+      return '<div class="row total izin"><span class="k">Uang hari ini</span><span class="v num">'+rp(0)+'</span></div>';
+    }
+    return '<div class="row"><span class="k">Gaji harian</span><span class="v num">'+rp(m.base)+'</span></div>'+
+      '<div class="row ot"><span class="k">Lembur '+hrs(d.ot)+' jam × '+rp(m.rate).replace("Rp ","")+'</span><span class="v num">'+rp(m.ot)+'</span></div>'+
+      '<div class="row total"><span class="k">Total hari ini</span><span class="v num">'+rp(m.total)+'</span></div>';
+  }
+  function updateBreakdown(){
+    var d=state.days[state.sel], el=$("breakdown"); if(!d||!el)return;
+    el.innerHTML=breakdownHtml(d,money(d));
+  }
+
+  function renderCal(){
+    var y=state.month.getFullYear(), mo=state.month.getMonth();
+    $("monthtitle").textContent=MONTHS[mo]+" "+y;
+    var first=new Date(y,mo,1), offset=(first.getDay()+6)%7, n=new Date(y,mo+1,0).getDate();
+    var h=["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(function(x){return '<div class="dow">'+x+'</div>'}).join("");
+    for(var i=0;i<offset;i++)h+="<div></div>";
+    for(var day=1;day<=n;day++){
+      var ds=y+"-"+pad(mo+1)+"-"+pad(day), d=state.days[ds];
+      var cls="cell"+(d?" "+d.status:"")+(d&&d.status==="hadir"&&d.ot>0?" ot":"")+(ds===todayStr?" today":"")+(ds===state.sel?" sel":"");
+      h+='<button class="'+cls+'" data-date="'+ds+'" aria-label="'+day+" "+MONTHS[mo]+(d?", "+d.status:"")+'"><span class="num">'+day+'</span><span class="dot"></span></button>';
+    }
+    $("cal").innerHTML=h;
+  }
+
+  function renderSummary(){
+    var y=state.month.getFullYear(), mo=state.month.getMonth(), pre=y+"-"+pad(mo+1)+"-";
+    var hadir=0,izin=0,ot=0,base=0,otMoney=0;
+    Object.keys(state.days).forEach(function(k){
+      if(k.indexOf(pre)!==0)return; var d=state.days[k];
+      if(d.status==="hadir"){hadir++;ot+=d.ot||0;var m=money(d);base+=m.base;otMoney+=m.ot}
+      else if(d.status==="izin")izin++;
+    });
+    var s=state.settings;
+    $("summary").innerHTML=
+      '<h3 style="font-size:15px;margin-bottom:12px">Ringkasan '+MONTHS[mo]+'</h3>'+
+      '<div class="stats"><div class="stat"><b class="num">'+hadir+'</b><small>hari hadir</small></div>'+
+      '<div class="stat"><b class="num">'+izin+'</b><small>hari izin</small></div>'+
+      '<div class="stat"><b class="num">'+hrs(ot)+'</b><small>jam lembur</small></div></div>'+
+      '<div class="breakdown" style="border-top:0;margin-top:0;padding-top:0">'+
+      '<div class="row"><span class="k">Gaji harian terkumpul</span><span class="v num">'+rp(base)+'</span></div>'+
+      '<div class="row ot"><span class="k">Uang lembur</span><span class="v num">'+rp(otMoney)+'</span></div>'+
+      '<div class="row total"><span class="k">Total bulan ini</span><span class="v num">'+rp(base+otMoney)+'</span></div></div>'+
+      '<details class="settings" style="margin-top:14px"><summary>Pengaturan default</summary><div class="setgrid">'+
+      '<div class="field" style="margin:0"><label for="set-base">Gaji harian</label><div class="money-input"><span>Rp</span><input type="number" id="set-base" min="0" step="1000" value="'+s.base+'"></div></div>'+
+      '<div class="field" style="margin:0"><label for="set-rate">Lembur per jam</label><div class="money-input"><span>Rp</span><input type="number" id="set-rate" min="0" step="500" value="'+s.rate+'"></div></div>'+
+      '</div><p class="hint" style="margin-top:8px">Berlaku untuk hari yang baru diabsen. Hari yang sudah tercatat tidak berubah.</p></details>';
+  }
+
+  function renderAll(fromRemote){
+    var ae=document.activeElement;
+    var editing=fromRemote&&ae&&(ae.closest&&(ae.closest("#editor")||ae.closest("#summary")));
+    if(!editing){renderEditor();renderSummary()}
+    else {updateBreakdown()}
+    renderCal();
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("button"); if(!t)return;
+    if(t.dataset.date){state.sel=t.dataset.date;renderAll();return}
+    if(t.id==="prev"){state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCal();renderSummary();return}
+    if(t.id==="next"){state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCal();renderSummary();return}
+    if(t.dataset.ot!==undefined){setOt(+t.dataset.ot);renderAll();return}
+    switch(t.dataset.a){
+      case "hadir":setStatus("hadir");break;
+      case "izin":setStatus("izin");break;
+      case "today":state.sel=todayStr;state.month=new Date(new Date().getFullYear(),new Date().getMonth(),1);renderAll();break;
+      case "clear":clearDay();break;
+      case "ot+":{var d=state.days[state.sel];if(d){setOt((d.ot||0)+0.5);renderAll()}break}
+      case "ot-":{var d2=state.days[state.sel];if(d2){setOt((d2.ot||0)-0.5);renderAll()}break}
+    }
+  });
+  document.addEventListener("input",function(e){
+    var t=e.target, d=state.days[state.sel];
+    if(t.id==="ot"&&d){var v=parseFloat(t.value);d.ot=isNaN(v)?0:Math.max(0,Math.min(24,v));persistDay(state.sel);updateBreakdown();renderCal();renderSummary2()}
+    else if(t.id==="salary"&&d){var s=parseFloat(t.value);d.salary=isNaN(s)?0:Math.max(0,s);persistDay(state.sel);updateBreakdown();renderSummary2()}
+    else if(t.id==="note"&&d){d.note=t.value;persistDay(state.sel)}
+    else if(t.id==="set-base"){var b=parseFloat(t.value);if(!isNaN(b)){state.settings.base=Math.max(0,b);persistSettings()}}
+    else if(t.id==="set-rate"){var r=parseFloat(t.value);if(!isNaN(r)){state.settings.rate=Math.max(0,r);persistSettings()}}
+  });
+  /* perbarui angka ringkasan tanpa mengganti kolom yang sedang diketik */
+  function renderSummary2(){
+    var ae=document.activeElement;
+    if(ae&&ae.closest&&ae.closest("#summary"))return;
+    var open=document.querySelector("details.settings");
+    var wasOpen=open&&open.open;
+    renderSummary();
+    if(wasOpen){var o2=document.querySelector("details.settings");if(o2)o2.open=true}
+  }
+
+  init();
+})();
+</script>
+
+</body>
+</html>
