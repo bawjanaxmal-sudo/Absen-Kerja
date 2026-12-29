@@ -175,7 +175,7 @@ details.settings[open] summary::before{content:"− ";}
   var DAYS=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
   var QUOTES=["Pelan-pelan juga maju. Selamat istirahat.","Awal minggu, awal yang baik.","Satu hari beres, satu langkah lebih dekat.","Tengah minggu, ritme sudah dapat.","Sedikit lagi akhir pekan.","Jumat. Tutup minggu dengan rapi.","Hari bebas. Catat kalau tetap masuk."];
 
-  var state={settings:{base:200000,rate:24000},days:{},sel:ymd(new Date()),month:null,mode:"local",ready:false};
+  var state={settings:{irate:54,rate:24000},days:{},sel:ymd(new Date()),month:null,mode:"local",ready:false};
   var pending={}; var timers={}; var settingsTimer=null;
   var db=null, profileRef=null, daysCol=null;
   var LS_KEY="absen-kerja-v1";
@@ -195,10 +195,11 @@ details.settings[open] summary::before{content:"− ";}
 
   function money(d){
     if(!d||d.status!=="hadir") return {base:0,ot:0,total:0};
-    var base=d.salary!=null?d.salary:state.settings.base;
+    var ir=d.irate!=null?d.irate:state.settings.irate;
+    var base=d.inputs!=null?Math.round(d.inputs*ir):(d.salary||0);
     var rate=d.rate!=null?d.rate:state.settings.rate;
     var ot=Math.round((d.ot||0)*rate);
-    return {base:base,ot:ot,total:base+ot,rate:rate};
+    return {base:base,ot:ot,total:base+ot,rate:rate,irate:ir,inputs:d.inputs};
   }
 
   /* ---------- storage ---------- */
@@ -229,7 +230,7 @@ details.settings[open] summary::before{content:"− ";}
   function persistSettings(){
     clearTimeout(settingsTimer);
     settingsTimer=setTimeout(function(){
-      if(state.mode==="cloud"){profileRef.set({base:state.settings.base,rate:state.settings.rate}).then(function(){setSave("Tersimpan")}).catch(function(){setSave("Gagal menyimpan. Coba lagi.",true)})}
+      if(state.mode==="cloud"){profileRef.set({irate:state.settings.irate,rate:state.settings.rate}).then(function(){setSave("Tersimpan")}).catch(function(){setSave("Gagal menyimpan. Coba lagi.",true)})}
       else lsSave();
     },500);
   }
@@ -249,7 +250,7 @@ details.settings[open] summary::before{content:"− ";}
       daysCol=profileRef.collection("days");
       var timeout=setTimeout(function(){if(!state.ready)setSave("Data belum terjangkau. Menunggu…",true)},10000);
       profileRef.onSnapshot(function(s){
-        if(s.exists){var v=s.data(); if(typeof v.base==="number")state.settings.base=v.base; if(typeof v.rate==="number")state.settings.rate=v.rate;}
+        if(s.exists){var v=s.data(); if(typeof v.irate==="number")state.settings.irate=v.irate; if(typeof v.rate==="number")state.settings.rate=v.rate;}
         renderAll(true);
       },function(){setSave("Tidak bisa membaca pengaturan.",true)});
       daysCol.onSnapshot(function(q){
@@ -270,7 +271,7 @@ details.settings[open] summary::before{content:"− ";}
     var d=state.days[date];
     if(!d){
       var now=new Date();
-      d={date:date,status:status,ot:0,salary:state.settings.base,rate:state.settings.rate,note:"",time:pad(now.getHours())+":"+pad(now.getMinutes())};
+      d={date:date,status:status,ot:0,inputs:0,irate:state.settings.irate,rate:state.settings.rate,note:"",time:pad(now.getHours())+":"+pad(now.getMinutes())};
       state.days[date]=d;
     } else d.status=status;
     return d;
@@ -293,14 +294,16 @@ details.settings[open] summary::before{content:"− ";}
       '<button class="hadir" data-a="hadir" aria-pressed="'+(d&&d.status==="hadir")+'">Hadir</button>'+
       '<button class="izin" data-a="izin" aria-pressed="'+(d&&d.status==="izin")+'">Izin</button></div>';
     if(!d){
-      h+='<p class="empty">Pilih Hadir atau Izin untuk mencatat hari ini. Gaji harian otomatis '+rp(state.settings.base)+'.</p>';
+      h+='<p class="empty">Pilih Hadir atau Izin untuk mencatat hari ini. Gaji dihitung dari jumlah input × '+rp(state.settings.irate)+'.</p>';
     } else if(d.status==="hadir"){
       h+='<div class="field"><span class="label">Lembur</span><div class="stepper">'+
         '<button data-a="ot-" aria-label="Kurangi 30 menit">−</button>'+
         '<div class="val"><input type="number" id="ot" inputmode="decimal" min="0" max="24" step="0.5" value="'+(d.ot||0)+'" aria-label="Jam lembur"><span>jam</span></div>'+
         '<button data-a="ot+" aria-label="Tambah 30 menit">+</button></div>'+
         '<div class="quick"><button data-ot="0">Tanpa lembur</button><button data-ot="1">1 jam</button><button data-ot="2">2 jam</button><button data-ot="3">3 jam</button><button data-ot="4">4 jam</button></div></div>';
-      h+='<div class="field"><label for="salary">Gaji harian (belum termasuk lembur)</label><div class="money-input"><span>Rp</span><input type="number" id="salary" inputmode="numeric" min="0" step="1000" value="'+(d.salary!=null?d.salary:state.settings.base)+'"></div><p class="hint">Ubah di sini kalau ada salah hitung. Hanya mengubah hari ini.</p></div>';
+      h+='<div class="field"><label for="inputs">Jumlah input hari ini</label><div class="money-input"><input type="number" id="inputs" inputmode="numeric" min="0" step="1" value="'+(d.inputs||0)+'" style="padding-left:0"><span style="padding-right:12px">input</span></div>'+
+        '<div class="quick"><button data-in="10">+10</button><button data-in="50">+50</button><button data-in="100">+100</button><button data-in="500">+500</button><button data-in="0" data-reset="1">Nol</button></div>'+
+        '<p class="hint">1 input = '+rp(d.irate!=null?d.irate:state.settings.irate)+'. Koreksi jumlahnya di sini kalau ada salah hitung.</p></div>';
       h+='<div class="field"><label for="note">Catatan kerja</label><textarea id="note" placeholder="Opsional">'+esc(d.note)+'</textarea></div>';
     } else {
       h+='<div class="field"><label for="note">Keterangan izin</label><textarea id="note" placeholder="Contoh: sakit, urusan keluarga">'+esc(d.note)+'</textarea></div>';
@@ -316,7 +319,7 @@ details.settings[open] summary::before{content:"− ";}
     if(d.status!=="hadir"){
       return '<div class="row total izin"><span class="k">Uang hari ini</span><span class="v num">'+rp(0)+'</span></div>';
     }
-    return '<div class="row"><span class="k">Gaji harian</span><span class="v num">'+rp(m.base)+'</span></div>'+
+    return '<div class="row"><span class="k">Gaji '+(m.inputs!=null?(m.inputs||0).toLocaleString("id-ID")+' input × '+m.irate.toLocaleString("id-ID"):"harian")+'</span><span class="v num">'+rp(m.base)+'</span></div>'+
       '<div class="row ot"><span class="k">Lembur '+hrs(d.ot)+' jam × '+rp(m.rate).replace("Rp ","")+'</span><span class="v num">'+rp(m.ot)+'</span></div>'+
       '<div class="row total"><span class="k">Total hari ini</span><span class="v num">'+rp(m.total)+'</span></div>';
   }
@@ -341,10 +344,10 @@ details.settings[open] summary::before{content:"− ";}
 
   function renderSummary(){
     var y=state.month.getFullYear(), mo=state.month.getMonth(), pre=y+"-"+pad(mo+1)+"-";
-    var hadir=0,izin=0,ot=0,base=0,otMoney=0;
+    var hadir=0,izin=0,ot=0,base=0,otMoney=0,inp=0;
     Object.keys(state.days).forEach(function(k){
       if(k.indexOf(pre)!==0)return; var d=state.days[k];
-      if(d.status==="hadir"){hadir++;ot+=d.ot||0;var m=money(d);base+=m.base;otMoney+=m.ot}
+      if(d.status==="hadir"){hadir++;ot+=d.ot||0;inp+=d.inputs||0;var m=money(d);base+=m.base;otMoney+=m.ot}
       else if(d.status==="izin")izin++;
     });
     var s=state.settings;
@@ -354,11 +357,11 @@ details.settings[open] summary::before{content:"− ";}
       '<div class="stat"><b class="num">'+izin+'</b><small>hari izin</small></div>'+
       '<div class="stat"><b class="num">'+hrs(ot)+'</b><small>jam lembur</small></div></div>'+
       '<div class="breakdown" style="border-top:0;margin-top:0;padding-top:0">'+
-      '<div class="row"><span class="k">Gaji harian terkumpul</span><span class="v num">'+rp(base)+'</span></div>'+
+      '<div class="row"><span class="k">Gaji dari '+inp.toLocaleString("id-ID")+' input</span><span class="v num">'+rp(base)+'</span></div>'+
       '<div class="row ot"><span class="k">Uang lembur</span><span class="v num">'+rp(otMoney)+'</span></div>'+
       '<div class="row total"><span class="k">Total bulan ini</span><span class="v num">'+rp(base+otMoney)+'</span></div></div>'+
       '<details class="settings" style="margin-top:14px"><summary>Pengaturan default</summary><div class="setgrid">'+
-      '<div class="field" style="margin:0"><label for="set-base">Gaji harian</label><div class="money-input"><span>Rp</span><input type="number" id="set-base" min="0" step="1000" value="'+s.base+'"></div></div>'+
+      '<div class="field" style="margin:0"><label for="set-irate">Gaji per input</label><div class="money-input"><span>Rp</span><input type="number" id="set-irate" min="0" step="1" value="'+s.irate+'"></div></div>'+
       '<div class="field" style="margin:0"><label for="set-rate">Lembur per jam</label><div class="money-input"><span>Rp</span><input type="number" id="set-rate" min="0" step="500" value="'+s.rate+'"></div></div>'+
       '</div><p class="hint" style="margin-top:8px">Berlaku untuk hari yang baru diabsen. Hari yang sudah tercatat tidak berubah.</p></details>';
   }
@@ -378,6 +381,7 @@ details.settings[open] summary::before{content:"− ";}
     if(t.id==="prev"){state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCal();renderSummary();return}
     if(t.id==="next"){state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCal();renderSummary();return}
     if(t.dataset.ot!==undefined){setOt(+t.dataset.ot);renderAll();return}
+    if(t.dataset.in!==undefined){var dd=state.days[state.sel];if(dd){dd.inputs=t.dataset.reset?0:(dd.inputs||0)+(+t.dataset.in);persistDay(state.sel);renderAll()}return}
     switch(t.dataset.a){
       case "hadir":setStatus("hadir");break;
       case "izin":setStatus("izin");break;
@@ -390,9 +394,9 @@ details.settings[open] summary::before{content:"− ";}
   document.addEventListener("input",function(e){
     var t=e.target, d=state.days[state.sel];
     if(t.id==="ot"&&d){var v=parseFloat(t.value);d.ot=isNaN(v)?0:Math.max(0,Math.min(24,v));persistDay(state.sel);updateBreakdown();renderCal();renderSummary2()}
-    else if(t.id==="salary"&&d){var s=parseFloat(t.value);d.salary=isNaN(s)?0:Math.max(0,s);persistDay(state.sel);updateBreakdown();renderSummary2()}
+    else if(t.id==="inputs"&&d){var n=parseInt(t.value,10);d.inputs=isNaN(n)?0:Math.max(0,n);persistDay(state.sel);updateBreakdown();renderSummary2()}
     else if(t.id==="note"&&d){d.note=t.value;persistDay(state.sel)}
-    else if(t.id==="set-base"){var b=parseFloat(t.value);if(!isNaN(b)){state.settings.base=Math.max(0,b);persistSettings()}}
+    else if(t.id==="set-irate"){var b=parseFloat(t.value);if(!isNaN(b)){state.settings.irate=Math.max(0,b);persistSettings()}}
     else if(t.id==="set-rate"){var r=parseFloat(t.value);if(!isNaN(r)){state.settings.rate=Math.max(0,r);persistSettings()}}
   });
   /* perbarui angka ringkasan tanpa mengganti kolom yang sedang diketik */
