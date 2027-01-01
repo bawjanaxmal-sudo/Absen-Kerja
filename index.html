@@ -163,6 +163,18 @@ details.settings[open] summary::before{content:"− ";}
 .btn:hover{background:var(--surface2)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+select{width:100%;background:var(--surface2);border:1px solid transparent;border-radius:10px;padding:10px 12px;font:inherit;color:inherit;min-width:0}
+select:focus{border-color:var(--accent);outline:none}
+.tab-saldo{background:var(--accent-soft);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.tab-saldo small{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
+.tab-saldo b{font-family:var(--font-display);font-size:28px;font-weight:600}
+.tabrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.tabrow:last-child{border-bottom:0}
+.tabrow .l{min-width:0}.tabrow .l small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.tabrow .a{font-weight:600;white-space:nowrap}
+.tabrow .a.in{color:var(--accent)}.tabrow .a.sv{color:var(--ot)}
+.xbtn{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:4px 8px}
+.tabsec{margin-top:18px}.tabsec h4{font-size:13px;margin:0 0 8px;color:var(--muted);letter-spacing:.02em}
 .progress{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px}
 .progress i{display:block;height:100%;background:var(--accent);border-radius:99px;width:0}
 .paid{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:12px}
@@ -179,12 +191,15 @@ details.settings[open] summary::before{content:"− ";}
 .rk .r.tot span:last-child{color:var(--ink)}
 .tools h4{font-family:var(--font-display);font-size:14px;margin:14px 0 6px;font-weight:600}
 .tools textarea{min-height:90px;font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:var(--surface2);border-radius:14px;margin-bottom:18px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.tabs button{border:0;background:none;padding:10px 8px;border-radius:10px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.wrap[data-view="absen"] [data-tab]:not([data-tab="absen"]),.wrap[data-view="rekap"] [data-tab]:not([data-tab="rekap"]),.wrap[data-view="tab"] [data-tab]:not([data-tab="tab"]){display:none}
+.wrap:not([data-view="absen"]) .grid{grid-template-columns:minmax(0,640px);justify-content:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
-</head>
-<body>
-<div class="wrap">
+<div class="wrap" data-view="absen">
   <header class="top">
     <div>
       <div class="eyebrow" id="today-label"></div>
@@ -195,12 +210,17 @@ details.settings[open] summary::before{content:"− ";}
     <div class="savestate" id="savestate" role="status"><i></i><span>Memuat…</span></div>
   </header>
 
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Halaman">
+    <button role="tab" data-v="absen" aria-selected="true">Absen</button>
+    <button role="tab" data-v="rekap" aria-selected="false">Rekap</button>
+    <button role="tab" data-v="tab" aria-selected="false">Tabungan</button>
+  </nav>
   <div class="grid">
-    <div class="stack">
+    <div class="stack" data-tab="absen">
       <section class="card" id="editor" aria-live="polite"></section>
     </div>
     <div class="stack">
-      <section class="card">
+      <section class="card" data-tab="absen">
         <div class="monthnav">
           <button class="iconbtn" id="prev" aria-label="Bulan sebelumnya">‹</button>
           <h2 id="monthtitle"></h2>
@@ -215,8 +235,8 @@ details.settings[open] summary::before{content:"− ";}
           <span><i style="background:var(--kul);border-radius:2px"></i>Kuliah</span>
         </div>
       </section>
-      <section class="card" id="chart"></section>
-      <section class="card" id="rekap">
+      <section class="card" id="chart" data-tab="rekap"></section>
+      <section class="card" id="rekap" data-tab="rekap">
         <h3 style="font-size:15px;margin-bottom:4px" id="rk-title">Rekapan</h3>
         <p class="hint" style="margin:0 0 12px">Berkas rekapan berisi nama, daftar hari kerja, dan jam lembur. Tanpa hitungan gaji.</p>
         <div id="rk-list"></div>
@@ -229,8 +249,9 @@ details.settings[open] summary::before{content:"− ";}
         <textarea id="rk-out" readonly hidden style="margin-top:8px"></textarea>
         <p class="hint" id="rk-msg" role="status" style="margin-top:8px"></p>
       </section>
-      <section class="card" id="summary"></section>
-      <section class="card tools" id="tools">
+      <section class="card" id="summary" data-tab="absen"></section>
+      <section class="card" id="tabungan" data-tab="tab"></section>
+      <section class="card tools" id="tools" data-tab="rekap">
         <details class="settings" style="margin:0"><summary>Impor, ekspor &amp; backup</summary>
           <h4>Impor rekapan absensi</h4>
           <p class="hint">Tempel teks seperti &ldquo;REKAPAN ABSENSI BULAN DESEMBER&rdquo; lengkap dengan hari, tanggal, dan lembur. Lo lihat pratinjau dulu sebelum diterapkan.</p>
@@ -268,7 +289,7 @@ details.settings[open] summary::before{content:"− ";}
   var DAYS=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
   var QUOTES=["Pelan-pelan juga maju. Selamat istirahat.","Awal minggu, awal yang baik.","Satu hari beres, satu langkah lebih dekat.","Tengah minggu, ritme sudah dapat.","Sedikit lagi akhir pekan.","Jumat. Tutup minggu dengan rapi.","Hari bebas. Catat kalau tetap masuk."];
 
-  var state={settings:{irate:54,rate:24000,target:0,obreak:15,oend:"17:00",payday:15,workdays:22,showPay:0,nama:"",org:"",rkKul:0,kdays:"0,5,6"},days:{},sel:ymd(new Date()),month:null,mode:"local",ready:false};
+  var state={settings:{irate:54,rate:24000,target:0,obreak:15,oend:"17:00",payday:15,workdays:22,showPay:0,nama:"",org:"",rkKul:0,kdays:"0,5,6",emp:0,empFrom:"",umr:6427656,otk:50000,spSave:30,spKul:20},days:{},sel:ymd(new Date()),month:null,mode:"local",ready:false};
   var pending={}; var timers={}; var settingsTimer=null;
   var db=null, profileRef=null, daysCol=null;
   var LS_KEY="absen-kerja-v1";
@@ -325,8 +346,17 @@ details.settings[open] summary::before{content:"− ";}
   $("today-label").textContent=DAYS[new Date().getDay()]+", "+new Date().getDate()+" "+MONTHS[new Date().getMonth()]+" "+new Date().getFullYear();
   $("quote").textContent=QUOTES[new Date().getDay()];
 
+  function isEmp(date){var s0=state.settings;return !!(s0.emp&&s0.empFrom&&date&&date>=s0.empFrom)}
+  function empFixed(y,mo){
+    var s0=state.settings; if(!s0.emp||!s0.empFrom)return 0;
+    var f=parse(s0.empFrom), fi=f.getFullYear()*12+f.getMonth(), ci=y*12+mo;
+    if(ci<fi)return 0; if(ci>fi)return Math.round(s0.umr||0);
+    var nd=new Date(y,mo+1,0).getDate();
+    return Math.round((s0.umr||0)*(nd-f.getDate()+1)/nd);
+  }
   function money(d){
     if(!d||d.status!=="hadir") return {base:0,ot:0,total:0};
+    if(isEmp(d.date)){var ek=state.settings.otk||0,eo=Math.round((d.ot||0)*ek);return {base:0,ot:eo,total:eo,rate:ek,irate:0,inputs:d.inputs,emp:true}}
     var ir=d.irate!=null?d.irate:state.settings.irate;
     var base=d.inputs!=null?Math.round(d.inputs*ir):(d.salary||0);
     var rate=d.rate!=null?d.rate:state.settings.rate;
@@ -382,7 +412,7 @@ details.settings[open] summary::before{content:"− ";}
       daysCol=profileRef.collection("days");
       var timeout=setTimeout(function(){if(!state.ready)setSave("Data belum terjangkau. Menunggu…",true)},10000);
       profileRef.onSnapshot(function(s){
-        if(s.exists){var v=s.data(); ["irate","rate","target","obreak","payday","workdays","showPay","rkKul"].forEach(function(f){if(typeof v[f]==="number")state.settings[f]=v[f]}); ["oend","nama","org","kdays"].forEach(function(f){if(typeof v[f]==="string")state.settings[f]=v[f]});}
+        if(s.exists){var v=s.data(); ["irate","rate","target","obreak","payday","workdays","showPay","rkKul","emp","umr","otk","spSave","spKul"].forEach(function(f){if(typeof v[f]==="number")state.settings[f]=v[f]}); ["oend","nama","org","kdays","empFrom"].forEach(function(f){if(typeof v[f]==="string")state.settings[f]=v[f]});}
         renderAll(true);
       },function(){setSave("Tidak bisa membaca pengaturan.",true)});
       daysCol.onSnapshot(function(q){
@@ -467,6 +497,9 @@ details.settings[open] summary::before{content:"− ";}
     if(d.status!=="hadir"){
       return '<div class="row total '+(d.status==="libur"?"libur":"izin")+'"><span class="k">Uang hari ini</span><span class="v num">'+rp(0)+'</span></div>';
     }
+    if(m.emp)return '<div class="row"><span class="k">Gaji bulanan</span><span class="v">tetap, lihat Ringkasan</span></div>'+
+      '<div class="row ot"><span class="k">Lembur '+fmtDur(d.ot)+' × '+rp(m.rate).replace("Rp ","")+'/jam</span><span class="v num">'+rp(m.ot)+'</span></div>'+
+      '<div class="row total"><span class="k">Lembur hari ini</span><span class="v num">'+rp(m.total)+'</span></div>';
     return '<div class="row"><span class="k">Gaji '+(m.inputs!=null?(m.inputs||0).toLocaleString("id-ID")+' input × '+m.irate.toLocaleString("id-ID"):"harian")+'</span><span class="v num">'+rp(m.base)+'</span></div>'+
       '<div class="row ot"><span class="k">Lembur '+fmtDur(d.ot)+' × '+rp(m.rate).replace("Rp ","")+'/jam</span><span class="v num">'+rp(m.ot)+'</span></div>'+
       '<div class="row total"><span class="k">Total hari ini</span><span class="v num">'+rp(m.total)+'</span></div>';
@@ -497,6 +530,7 @@ details.settings[open] summary::before{content:"− ";}
       if(d.status==="hadir"){t.hadir++;t.ot+=d.ot||0;t.inp+=d.inputs||0;var m=money(d);t.base+=m.base;t.otMoney+=m.ot}
       else if(d.status==="izin")t.izin++; else if(d.status==="libur")t.libur++;
     });
+    t.fixed=empFixed(y,mo); t.base+=t.fixed;
     return t;
   }
   function adjKey(){return "adj-"+state.month.getFullYear()+"-"+pad(state.month.getMonth()+1)}
@@ -507,7 +541,7 @@ details.settings[open] summary::before{content:"− ";}
     var pj=$("proj");
     if(pj){
       var nw=new Date(), cur=state.month.getFullYear()===nw.getFullYear()&&state.month.getMonth()===nw.getMonth();
-      if(cur&&t.hadir>=3){
+      if(cur&&t.hadir>=3&&!t.fixed){
         var per=(t.base+t.otMoney)/t.hadir, nd=Math.max(t.hadir,state.settings.workdays||0);
         pj.textContent="Perkiraan total kerja akhir bulan "+rp(per*nd)+" (rata-rata "+rp(per)+" per hari × "+nd+" hari masuk). Belum termasuk bonus dan potongan.";
         pj.hidden=false;
@@ -530,7 +564,8 @@ details.settings[open] summary::before{content:"− ";}
       '<p class="hint" style="margin:-4px 0 12px">Kuliah bulan ini: '+kt.masuk+' masuk, '+kt.izin+' izin</p>';
     if(P){
       h+='<div class="breakdown" style="border-top:0;margin-top:0;padding-top:0">'+
-        '<div class="row"><span class="k">Gaji dari '+t.inp.toLocaleString("id-ID")+' input</span><span class="v num">'+rp(t.base)+'</span></div>'+
+        (t.fixed?'<div class="row"><span class="k">Gaji bulanan (UMR)'+(new Date(y,mo,1)<parse(s.empFrom)?'':'')+'</span><span class="v num">'+rp(t.fixed)+'</span></div>':'')+
+        (t.base-t.fixed>0||!t.fixed?'<div class="row"><span class="k">Gaji dari '+t.inp.toLocaleString("id-ID")+' input</span><span class="v num">'+rp(t.base-t.fixed)+'</span></div>':'')+
         '<div class="row ot"><span class="k">Uang lembur · '+fmtDur(t.ot)+'</span><span class="v num">'+rp(t.otMoney)+'</span></div></div>'+
         '<div class="setgrid" style="margin:14px 0 0"><div class="field" style="margin:0"><label for="adj-bonus">Bonus / tambahan</label><div class="money-input"><span>Rp</span><input type="number" id="adj-bonus" min="0" step="1000" value="'+(a.bonus||0)+'"></div></div>'+
         '<div class="field" style="margin:0"><label for="adj-pot">Potongan / kasbon</label><div class="money-input"><span>Rp</span><input type="number" id="adj-pot" min="0" step="1000" value="'+(a.pot||0)+'"></div></div></div>'+
@@ -547,6 +582,11 @@ details.settings[open] summary::before{content:"− ";}
       '<label class="paid" style="margin:8px 0 4px"><input type="checkbox" id="set-showpay"'+(P?' checked':'')+'> Tampilkan hitungan gaji</label>'+
       '<p class="hint" style="margin:0 0 10px">Kalau mati, semua angka rupiah disembunyikan. Datanya tetap tersimpan.</p><div class="setgrid">'+
       '<div class="field" style="margin:0;grid-column:1/-1"><span class="label">Hari jadwal kuliah</span><div class="quick">'+[1,2,3,4,5,6,0].map(function(n){return '<label class="paid" style="margin:0;gap:5px"><input type="checkbox" data-kd="'+n+'"'+(kdaysArr().indexOf(n)>=0?' checked':'')+'> '+DAYS[n].slice(0,3)+'</label>'}).join("")+'</div></div>'+
+      '<div class="field" style="margin:0"><label for="set-emp">Status kerja</label><select id="set-emp"><option value="0"'+(s.emp?'':' selected')+'>Magang (per input)</option><option value="1"'+(s.emp?' selected':'')+'>Karyawan (gaji UMR)</option></select></div>'+
+      (s.emp?'<div class="field" style="margin:0"><label for="set-empfrom">Mulai jadi karyawan</label><input type="date" id="set-empfrom" value="'+esc(s.empFrom||"")+'"></div>':'')+
+      (s.emp&&P?'<div class="field" style="margin:0"><label for="set-umr">Gaji bulanan</label><div class="money-input"><span>Rp</span><input type="number" id="set-umr" min="0" step="1000" value="'+(s.umr||0)+'"></div><p class="hint" style="margin-top:4px">UMK Kab. Bekasi 2027: Rp6.427.656, berlaku 1 Jan 2027.</p></div>'+
+         '<div class="field" style="margin:0"><label for="set-otk">Lembur karyawan per jam</label><div class="money-input"><span>Rp</span><input type="number" id="set-otk" min="0" step="500" value="'+(s.otk||0)+'"></div></div>':'')+
+      (s.emp&&!s.empFrom?'<p class="hint" style="grid-column:1/-1">Isi tanggal mulai karyawan supaya gaji bulanan ikut dihitung.</p>':'')+
       (P?'<div class="field" style="margin:0"><label for="set-irate">Gaji per input</label><div class="money-input"><span>Rp</span><input type="number" id="set-irate" min="0" step="1" value="'+s.irate+'"></div></div>'+
          '<div class="field" style="margin:0"><label for="set-rate">Lembur per jam</label><div class="money-input"><span>Rp</span><input type="number" id="set-rate" min="0" step="500" value="'+s.rate+'"></div></div>'+
          '<div class="field" style="margin:0"><label for="set-target">Target diterima per bulan</label><div class="money-input"><span>Rp</span><input type="number" id="set-target" min="0" step="100000" value="'+(s.target||0)+'"></div></div>':'')+
@@ -864,14 +904,14 @@ details.settings[open] summary::before{content:"− ";}
     Object.keys(o.days).forEach(function(k){
       var v=o.days[k]; if(!v||typeof v!=="object")return;
       var okAdj=/^adj-\d{4}-\d{2}$/.test(k), okDay=/^\d{4}-\d{2}-\d{2}$/.test(k)&&(v.status==="hadir"||v.status==="izin"||v.status==="libur");
-      var okKul=/^kul-\d{4}-\d{2}-\d{2}$/.test(k)&&(v.st==="masuk"||v.st==="izin"||v.st==="tidak"); if(!okAdj&&!okDay&&!okKul)return;
+      var okKul=/^kul-\d{4}-\d{2}-\d{2}$/.test(k)&&(v.st==="masuk"||v.st==="izin"||v.st==="tidak"); var okTab=/^tab-/.test(k)&&(v.type==="in"||v.type==="out"||v.type==="sv")&&isFinite(+v.amt), okPos=/^pos-/.test(k)&&typeof v.name==="string"; if(!okAdj&&!okDay&&!okKul&&!okTab&&!okPos)return;
       if(keep&&state.days[k]){skipped++;return}
-      state.days[k]=okAdj?{bonus:Math.max(0,+v.bonus||0),pot:Math.max(0,+v.pot||0),paid:!!v.paid}:v;
+      state.days[k]=okAdj?{bonus:Math.max(0,+v.bonus||0),pot:Math.max(0,+v.pot||0),paid:!!v.paid}:okTab?{id:String(v.id||k.slice(4)),date:String(v.date||""),type:v.type,amt:Math.max(0,+v.amt),cat:String(v.cat||""),pos:String(v.pos||""),note:String(v.note||"")}:okPos?{id:String(v.id||k.slice(4)),name:String(v.name).slice(0,40),target:Math.max(0,+v.target||0)}:v;
       persistDay(k);n++;
     });
     if(!keep&&o.settings&&typeof o.settings==="object"){
-      ["irate","rate","target","obreak","payday","workdays","showPay","rkKul"].forEach(function(f){if(typeof o.settings[f]==="number")state.settings[f]=o.settings[f]});
-      ["oend","nama","org","kdays"].forEach(function(f){if(typeof o.settings[f]==="string"&&(o.settings[f]||f!=="oend"))state.settings[f]=o.settings[f]});
+      ["irate","rate","target","obreak","payday","workdays","showPay","rkKul","emp","umr","otk","spSave","spKul"].forEach(function(f){if(typeof o.settings[f]==="number")state.settings[f]=o.settings[f]});
+      ["oend","nama","org","kdays","empFrom"].forEach(function(f){if(typeof o.settings[f]==="string"&&(o.settings[f]||f!=="oend"))state.settings[f]=o.settings[f]});
       persistSettings();
     }
     msg.textContent=n+" data dipulihkan"+(skipped?", "+skipped+" dilewati karena sudah ada":"")+"."; $("restore-text").value=""; renderAll();
@@ -883,15 +923,140 @@ details.settings[open] summary::before{content:"− ";}
     if(!editing){renderEditor();renderSummary()}
     else {updateBreakdown()}
     renderCal(); renderChart(); renderPayday(); renderRekap();
+    var ta=document.activeElement; if(!(fromRemote&&ta&&ta.closest&&ta.closest("#tabungan")))renderTab();
   }
+
+
+  /* ---------- tabungan ---------- */
+  var CATS={in:["Gaji","Bonus","Lain-lain"],out:["Makan","Transport","Kuliah","Tagihan","Jajan","Lain-lain"]};
+  var TT={in:"Masuk",out:"Keluar",sv:"Setor"};
+  var tabForm={type:"out",amt:"",cat:"",pos:"",date:"",note:""};
+  function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+  function byPrefix(pre){return Object.keys(state.days).filter(function(k){return k.indexOf(pre)===0&&state.days[k]}).map(function(k){return Object.assign({_k:k},state.days[k])})}
+  function tabSaldo(){var t=0;byPrefix("tab-").forEach(function(e){t+=e.type==="in"?(+e.amt||0):-(+e.amt||0)});return t}
+  function posSaved(id){var t=0;byPrefix("tab-").forEach(function(e){if(e.type==="sv"&&e.pos===id)t+=(+e.amt||0)});return t}
+  function splitPrev(){
+    var s0=state.settings, a=s0.spSave||0, b=s0.spKul||0, net=netOf(monthTotals(state.month.getFullYear(),state.month.getMonth()));
+    var el=$("sp-prev"); if(!el)return;
+    if(a+b>100){el.textContent="Total persen lebih dari 100.";return}
+    el.textContent="Dari "+rp(net)+": nabung "+rp(net*a/100)+", kuliah "+rp(net*b/100)+", sisa harian "+rp(net*(100-a-b)/100)+".";
+  }
+  function renderTab(){
+    var el=$("tabungan"); if(!el)return;
+    var y=state.month.getFullYear(), mo=state.month.getMonth(), pre=y+"-"+pad(mo+1)+"-", s0=state.settings;
+    var items=byPrefix("tab-"), pos=byPrefix("pos-").sort(function(a,b){return a.name<b.name?-1:1});
+    var inM=0,outM=0,svM=0;
+    items.forEach(function(e){if((e.date||"").indexOf(pre)!==0)return;if(e.type==="in")inM+=+e.amt||0;else if(e.type==="out")outM+=+e.amt||0;else svM+=+e.amt||0});
+    if(!tabForm.date)tabForm.date=todayStr;
+    var f=tabForm;
+    var h='<h3 style="font-size:15px;margin-bottom:4px">Tabungan</h3><p class="hint" style="margin:0 0 12px">Catat uang masuk, uang keluar, dan setoran ke target. Tersimpan bersama data absen.</p>'+
+      '<div class="tab-saldo"><small>Saldo dompet</small><b class="num">'+rp(tabSaldo())+'</b></div>'+
+      '<p class="hint">'+MONTHS[mo]+': masuk '+rp(inM)+' · keluar '+rp(outM)+' · disetor '+rp(svM)+'</p>';
+    h+='<div class="tabsec"><h4>Target &amp; pos tabungan</h4>';
+    if(!pos.length)h+='<p class="hint">Belum ada target. Tambah di bawah, misalnya &ldquo;Beli HP&rdquo; atau &ldquo;Biaya kuliah&rdquo;.</p>';
+    pos.forEach(function(p){
+      var sv=posSaved(p.id), pc=p.target>0?Math.min(100,sv/p.target*100):0;
+      h+='<div style="margin-bottom:12px"><div class="row"><span class="k" style="color:var(--ink);font-weight:600">'+esc(p.name)+'</span><span class="v num" style="font-size:13.5px">'+rp(sv)+(p.target>0?' / '+rp(p.target):'')+'</span></div>'+
+        (p.target>0?'<div class="progress"><i style="width:'+pc+'%"></i></div>':'')+
+        '<button class="xbtn" data-pdel="'+esc(p._k)+'" aria-label="Hapus pos '+esc(p.name)+'" style="padding-left:0;font-size:12px">Hapus pos</button></div>';
+    });
+    h+='<div class="setgrid"><div class="field" style="margin:0"><label for="pos-name">Nama target</label><input type="text" id="pos-name" maxlength="40" placeholder="Beli HP"></div>'+
+      '<div class="field" style="margin:0"><label for="pos-target">Nominal target</label><div class="money-input"><span>Rp</span><input type="number" id="pos-target" min="0" step="10000" placeholder="0"></div></div></div>'+
+      '<div class="btnrow"><button class="btn" data-padd="1">Tambah target</button></div></div>';
+    var cats=f.type==="sv"?null:CATS[f.type];
+    h+='<div class="tabsec"><h4>Catat uang</h4><div class="seg" role="group" aria-label="Jenis catatan">'+
+      ["in","out","sv"].map(function(k){return '<button data-tt="'+k+'" aria-pressed="'+(f.type===k)+'" class="hadir">'+TT[k]+'</button>'}).join("")+'</div>'+
+      '<div class="setgrid"><div class="field" style="margin:0"><label for="tb-amt">Nominal</label><div class="money-input"><span>Rp</span><input type="number" id="tb-amt" min="0" step="1000" value="'+esc(f.amt)+'"></div></div>'+
+      '<div class="field" style="margin:0"><label for="tb-date">Tanggal</label><input type="date" id="tb-date" value="'+esc(f.date)+'"></div>'+
+      '<div class="field" style="margin:0"><label for="tb-cat">'+(f.type==="sv"?"Setor ke":"Kategori")+'</label><select id="tb-cat">'+
+        (f.type==="sv"?(pos.length?pos.map(function(p){return '<option value="'+esc(p.id)+'"'+(f.pos===p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join(""):'<option value="">Buat target dulu</option>'):cats.map(function(c){return '<option'+(f.cat===c?' selected':'')+'>'+c+'</option>'}).join(""))+
+      '</select></div>'+
+      '<div class="field" style="margin:0"><label for="tb-note">Catatan</label><input type="text" id="tb-note" maxlength="80" value="'+esc(f.note)+'" placeholder="Opsional"></div></div>'+
+      '<div class="btnrow"><button class="btn primary" data-tsave="1">Simpan</button></div><p class="hint" id="tb-msg" role="status" style="margin-top:8px"></p></div>';
+    if(pay()){
+      h+='<div class="tabsec"><h4>Bagi gaji otomatis</h4><div class="setgrid">'+
+        '<div class="field" style="margin:0"><label for="sp-save">Nabung (%)</label><input type="number" id="sp-save" min="0" max="100" value="'+(s0.spSave||0)+'"></div>'+
+        '<div class="field" style="margin:0"><label for="sp-kul">Kuliah (%)</label><input type="number" id="sp-kul" min="0" max="100" value="'+(s0.spKul||0)+'"></div></div>'+
+        '<p class="hint" id="sp-prev" style="margin:8px 0"></p><div class="btnrow"><button class="btn" data-split="1">Catat gaji bulan ini &amp; bagi</button></div>'+
+        '<p class="hint" id="sp-msg" role="status" style="margin-top:8px">Gaji masuk ke saldo, lalu bagian nabung dan kuliah disetor ke pos masing-masing. Dicatat ulang tidak akan dobel.</p></div>';
+    }
+    var hist=items.filter(function(e){return (e.date||"").indexOf(pre)===0}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1)}).slice(0,20);
+    h+='<div class="tabsec"><div class="row" style="align-items:center;margin-bottom:8px"><h4 style="margin:0">Riwayat '+MONTHS[mo]+' '+y+'</h4><span><button class="xbtn" data-tm="-1" aria-label="Bulan sebelumnya">‹</button><button class="xbtn" data-tm="1" aria-label="Bulan berikutnya">›</button></span></div>';
+    if(!hist.length)h+='<p class="hint">Belum ada catatan bulan ini.</p>';
+    hist.forEach(function(e){
+      var pn="";if(e.type==="sv"){var pp=state.days["pos-"+e.pos];pn=pp?pp.name:"pos dihapus"}
+      var dt=parse(e.date);
+      h+='<div class="tabrow"><div class="l"><b style="font-weight:600">'+(e.type==="sv"?"Setor · "+esc(pn):esc(e.cat||TT[e.type]))+'</b><small>'+dt.getDate()+" "+MONTHS[dt.getMonth()].slice(0,3)+(e.note?" · "+esc(e.note):"")+'</small></div>'+
+        '<span class="a num '+e.type+'">'+(e.type==="in"?"+":e.type==="out"?"−":"→ ")+rp(e.amt)+'</span><button class="xbtn" data-tdel="'+esc(e._k)+'" aria-label="Hapus catatan">×</button></div>';
+    });
+    h+='</div>';
+    el.innerHTML=h; splitPrev();
+  }
+  function tabMsg(id,t){var m=$(id);if(m)m.textContent=t}
+  (function(){
+    var sec=$("tabungan");
+    sec.addEventListener("input",function(e){
+      var t=e.target;
+      if(t.id==="tb-amt")tabForm.amt=t.value; else if(t.id==="tb-note")tabForm.note=t.value; else if(t.id==="tb-date")tabForm.date=t.value;
+      else if(t.id==="sp-save"||t.id==="sp-kul"){var v=parseFloat(t.value);v=isNaN(v)?0:Math.max(0,Math.min(100,v));state.settings[t.id==="sp-save"?"spSave":"spKul"]=v;persistSettings();splitPrev()}
+    });
+    sec.addEventListener("change",function(e){
+      if(e.target.id==="tb-cat"){if(tabForm.type==="sv")tabForm.pos=e.target.value;else tabForm.cat=e.target.value}
+    });
+    sec.addEventListener("click",function(e){
+      var t=e.target.closest("button"); if(!t)return;
+      if(t.dataset.tm){state.month=new Date(state.month.getFullYear(),state.month.getMonth()+(+t.dataset.tm),1);renderCal();renderSummary();renderChart();renderRekap();renderTab();return}
+      if(t.dataset.tt){tabForm.type=t.dataset.tt;tabForm.cat="";renderTab();return}
+      if(t.dataset.tdel){delete state.days[t.dataset.tdel];persistDay(t.dataset.tdel);renderTab();return}
+      if(t.dataset.pdel){delete state.days[t.dataset.pdel];persistDay(t.dataset.pdel);renderTab();return}
+      if(t.dataset.padd){
+        var nm=($("pos-name").value||"").trim(); if(!nm)return;
+        var tg=parseFloat($("pos-target").value); var id=newId();
+        state.days["pos-"+id]={id:id,name:nm.slice(0,40),target:isNaN(tg)?0:Math.max(0,tg)}; persistDay("pos-"+id); renderTab(); return;
+      }
+      if(t.dataset.tsave){
+        var amt=parseFloat(tabForm.amt);
+        if(!(amt>0)){tabMsg("tb-msg","Isi nominal dulu.");return}
+        var ty=tabForm.type, e2={date:tabForm.date||todayStr,type:ty,amt:Math.round(amt),cat:"",pos:"",note:(tabForm.note||"").trim()};
+        if(ty==="sv"){var sel=$("tb-cat").value; if(!sel){tabMsg("tb-msg","Buat target dulu, lalu pilih.");return} e2.pos=sel}
+        else e2.cat=$("tb-cat").value;
+        var id=newId(); e2.id=id; state.days["tab-"+id]=e2; persistDay("tab-"+id);
+        tabForm.amt="";tabForm.note=""; renderTab(); tabMsg("tb-msg","Tersimpan."); return;
+      }
+      if(t.dataset.split){
+        var y=state.month.getFullYear(), mo=state.month.getMonth(), net=Math.round(netOf(monthTotals(y,mo))), a=state.settings.spSave||0, b=state.settings.spKul||0;
+        if(net<=0){tabMsg("sp-msg","Belum ada gaji bulan ini untuk dibagi.");return}
+        if(a+b>100){tabMsg("sp-msg","Total persen lebih dari 100.");return}
+        var tag=y+"-"+pad(mo+1), td=todayStr;
+        function put(key,o){o.id=key.slice(4);state.days[key]=o;persistDay(key)}
+        if(!state.days["pos-tabung"]){state.days["pos-tabung"]={id:"tabung",name:"Tabungan",target:0};persistDay("pos-tabung")}
+        if(b>0&&!state.days["pos-kuliah"]){state.days["pos-kuliah"]={id:"kuliah",name:"Kuliah",target:0};persistDay("pos-kuliah")}
+        var ex=state.days["tab-gaji-"+tag];
+        put("tab-gaji-"+tag,{date:ex?ex.date:td,type:"in",amt:net,cat:"Gaji",pos:"",note:"Gaji "+MONTHS[mo]});
+        put("tab-sv1-"+tag,{date:td,type:"sv",amt:Math.round(net*a/100),cat:"",pos:"tabung",note:"Bagi gaji "+MONTHS[mo]});
+        if(b>0)put("tab-sv2-"+tag,{date:td,type:"sv",amt:Math.round(net*b/100),cat:"",pos:"kuliah",note:"Bagi gaji "+MONTHS[mo]});
+        renderTab(); tabMsg("sp-msg","Tercatat: gaji "+rp(net)+", dibagi ke pos."); return;
+      }
+    });
+  })();
+
+  /* ---------- halaman ---------- */
+  function setView(v){
+    if(v!=="absen"&&v!=="rekap"&&v!=="tab")v="absen";
+    document.querySelector(".wrap").dataset.view=v;
+    document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.v===v?"true":"false")});
+    try{localStorage.setItem("absen-kerja-view",v)}catch(e){}
+  }
+  document.getElementById("tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;setView(b.dataset.v);window.scrollTo(0,0)});
+  (function(){var v="absen";try{v=localStorage.getItem("absen-kerja-view")||"absen"}catch(e){}setView(v)})();
 
   /* ---------- events ---------- */
   document.addEventListener("click",function(e){
     var dt=e.target.closest("[data-date]");
     if(dt){state.sel=dt.dataset.date;renderAll();return}
     var t=e.target.closest("button"); if(!t)return;
-    if(t.id==="prev"){state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCal();renderSummary();renderChart();renderRekap();return}
-    if(t.id==="next"){state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCal();renderSummary();renderChart();renderRekap();return}
+    if(t.id==="prev"){state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCal();renderSummary();renderChart();renderRekap();renderTab();return}
+    if(t.id==="next"){state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCal();renderSummary();renderChart();renderRekap();renderTab();return}
     if(t.id==="imp-btn"){previewReports();return}
     if(t.id==="imp-apply"){applyReports();return}
     if(t.id==="bk-json"){copyText(backupJson(),"Backup");return}
@@ -939,6 +1104,8 @@ details.settings[open] summary::before{content:"− ";}
     else if(t.id==="set-obreak"){var ob=parseInt(t.value,10);state.settings.obreak=isNaN(ob)?0:Math.max(0,ob);persistSettings();updateOutHint()}
     else if(t.id==="set-payday"){var pd=parseInt(t.value,10);state.settings.payday=isNaN(pd)?0:Math.max(0,Math.min(31,pd));persistSettings();renderPayday()}
     else if(t.id==="set-workdays"){var wd=parseInt(t.value,10);state.settings.workdays=isNaN(wd)?0:Math.max(0,Math.min(31,wd));persistSettings();updateNet()}
+    else if(t.id==="set-umr"){var um=parseFloat(t.value);state.settings.umr=isNaN(um)?0:Math.max(0,um);persistSettings();updateNet();renderTab()}
+    else if(t.id==="set-otk"){var ok2=parseFloat(t.value);state.settings.otk=isNaN(ok2)?0:Math.max(0,ok2);persistSettings();updateBreakdown()}
     else if(t.id==="set-rate"){var r=parseFloat(t.value);if(!isNaN(r)){state.settings.rate=Math.max(0,r);persistSettings()}}
   });
   document.addEventListener("change",function(e){
@@ -947,6 +1114,10 @@ details.settings[open] summary::before{content:"− ";}
       state.settings.kdays=ks2.join(",");persistSettings();renderCal();renderEditor();return;
     }
     if(e.target.id==="rk-kul"){state.settings.rkKul=e.target.checked?1:0;persistSettings();return}
+    if(e.target.id==="set-emp"||e.target.id==="set-empfrom"){
+      if(e.target.id==="set-emp")state.settings.emp=+e.target.value?1:0; else state.settings.empFrom=e.target.value||"";
+      persistSettings(); renderEditor(); renderSummary(); var so=$("setdet"); if(so)so.open=true; renderTab(); return;
+    }
     if(e.target.id==="set-showpay"){state.settings.showPay=e.target.checked?1:0;persistSettings();renderEditor();renderSummary();return}
     if(e.target.id==="bk-file"){
       var f=e.target.files&&e.target.files[0]; if(!f)return;
@@ -970,6 +1141,3 @@ details.settings[open] summary::before{content:"− ";}
   init();
 })();
 </script>
-
-</body>
-</html>
